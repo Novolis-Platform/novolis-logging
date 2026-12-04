@@ -49,4 +49,4 @@ foreach (var line in hub.Tail(10))
 
 Pair with `Novolis.Logging.Transports` for HTTP/SSE/LocalIpc ingest, `Novolis.Logging.Faster` for durable FasterLog persistence, and `Novolis.Logging.Agent` for Agent Surface.
 
-Restore from **nuget.org** + **GitHub Packages** (`Novolis.*` at `2026.1.*`).
+Restore from **nuget.org** + **GitHub Packages** (`Novolis.*` at `2027.0.*`).

@@ -10,9 +10,9 @@
     <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.0" />
     <PackageVersion Include="Microsoft.Extensions.Options" Version="11.0.0" />
     <PackageVersion Include="Microsoft.FASTER.Core" Version="2.6.5" />
-    <PackageVersion Include="Novolis.Agent.Core" Version="2026.1.*" />
-    <PackageVersion Include="Novolis.Agent.Surface" Version="2026.1.*" />
-    <PackageVersion Include="Novolis.Transports.LocalIpc" Version="2026.1.*" />
+    <PackageVersion Include="Novolis.Agent.Core" Version="2027.0.*" />
+    <PackageVersion Include="Novolis.Agent.Surface" Version="2027.0.*" />
+    <PackageVersion Include="Novolis.Transports.LocalIpc" Version="2027.0.*" />
     <PackageVersion Include="TUnit" Version="1.75.0" />
   </ItemGroup>
 </Project>

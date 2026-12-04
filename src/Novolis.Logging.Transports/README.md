@@ -44,4 +44,4 @@ await using var transports = LogTransports.Attach(hub, new LogTransportOptions
 
 For Agent Surface consumption, use `Novolis.Logging.Agent`.
 
-Restore from **nuget.org** + **GitHub Packages** (`Novolis.*` at `2026.1.*`).
+Restore from **nuget.org** + **GitHub Packages** (`Novolis.*` at `2027.0.*`).

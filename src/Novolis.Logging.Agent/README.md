@@ -57,4 +57,4 @@ Env-gated attach (CI / optional sidecars):
 await using var surface = LoggingSurface.TryAttachFromEnvironment(hub);
 ```
 
-Restore from **nuget.org** + **GitHub Packages** (`Novolis.*` at `2026.1.*`).
+Restore from **nuget.org** + **GitHub Packages** (`Novolis.*` at `2027.0.*`).

@@ -70,5 +70,5 @@ services.AddLogging(b => b.AddLoggingScopeStackBridge());
 | `Novolis.Logging.Faster` | Durable FasterLog sink |
 | `Novolis.Logging.Agent` | Agent Surface for agents |
 
-Restore from **nuget.org** + **GitHub Packages** (`Novolis.*` at `2026.1.*`).
+Restore from **nuget.org** + **GitHub Packages** (`Novolis.*` at `2027.0.*`).
 

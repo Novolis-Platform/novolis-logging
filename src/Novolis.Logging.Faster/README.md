@@ -71,4 +71,4 @@ await store.CommitAsync();
 | `FasterRemoteLogOptions` | Directory, auto-commit, attach, page/memory bits |
 | `AddFasterRemoteLog` | DI registration |
 
-Restore from **nuget.org** + **GitHub Packages** (`Novolis.*` at `2026.1.*`).
+Restore from **nuget.org** + **GitHub Packages** (`Novolis.*` at `2027.0.*`).
