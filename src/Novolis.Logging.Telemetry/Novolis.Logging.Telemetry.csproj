@@ -1,3 +1,4 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <PackageId>Novolis.Logging.Telemetry</PackageId>
@@ -9,7 +10,6 @@
   <ItemGroup>
     <ProjectReference Include="..\Novolis.Logging.Contracts\Novolis.Logging.Contracts.csproj" />
     <LibraryReference Include="Novolis.Storage.Ndjson" />
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
     <PackageReference Include="Microsoft.Extensions.Logging" />
   </ItemGroup>
 </Project>
