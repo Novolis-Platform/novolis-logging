@@ -113,87 +113,17 @@ public sealed class LogLocalIpcHost : IAsyncDisposable
         }
     }
 
-    private async Task DispatchAsync(
+    private Task DispatchAsync(
         ILocalIpcConnection connection,
         LocalIpcFrame frame,
-        CancellationToken cancellationToken)
-    {
-        if (string.Equals(frame.Name, LogMethodNames.Ingest, StringComparison.OrdinalIgnoreCase))
-        {
-            var accepted = IngestPayload(frame.Payload);
-            var bytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new { ok = true, accepted }));
-            await connection.SendAsync(
-                    new LocalIpcFrame(frame.Sequence, "response", frame.Name, bytes),
-                    cancellationToken)
-                .ConfigureAwait(false);
-            return;
-        }
-
-        if (string.Equals(frame.Name, LogMethodNames.Tail, StringComparison.OrdinalIgnoreCase))
-        {
-            var count = ParseCount(frame.Payload) ?? 50;
-            var sb = new StringBuilder();
-            foreach (var line in _hub.Tail(count))
-                sb.Append(Encoding.UTF8.GetString(RemoteLogJson.SerializeLine(line)));
-            var bytes = Encoding.UTF8.GetBytes(sb.ToString());
-            await connection.SendAsync(
-                    new LocalIpcFrame(frame.Sequence, "response", frame.Name, bytes),
-                    cancellationToken)
-                .ConfigureAwait(false);
-            return;
-        }
-
-        if (string.Equals(frame.Name, LogMethodNames.Subscribe, StringComparison.OrdinalIgnoreCase))
-        {
-            lock (_subscribersGate)
-                _subscribers.Add(connection);
-            var bytes = Encoding.UTF8.GetBytes("""{"ok":true}""");
-            await connection.SendAsync(
-                    new LocalIpcFrame(frame.Sequence, "response", frame.Name, bytes),
-                    cancellationToken)
-                .ConfigureAwait(false);
-            return;
-        }
-
-        var unknown = Encoding.UTF8.GetBytes("""{"ok":false,"error":"unknown method"}""");
-        await connection.SendAsync(
-                new LocalIpcFrame(frame.Sequence, "fault", frame.Name, unknown),
-                cancellationToken)
-            .ConfigureAwait(false);
-    }
-
-    private int IngestPayload(byte[] payload)
-    {
-        var text = Encoding.UTF8.GetString(payload);
-        var accepted = 0;
-        foreach (var raw in text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-        {
-            var line = RemoteLogJson.TryDeserializeLine(raw);
-            if (line is null)
-                continue;
-            _hub.Append(line);
-            accepted++;
-        }
-
-        return accepted;
-    }
-
-    private static int? ParseCount(byte[] payload)
-    {
-        if (payload.Length == 0)
-            return null;
-        try
-        {
-            using var doc = JsonDocument.Parse(payload);
-            if (doc.RootElement.TryGetProperty("count", out var c) && c.TryGetInt32(out var n))
-                return n;
-        }
-        catch (JsonException)
-        {
-        }
-
-        return null;
-    }
+        CancellationToken cancellationToken) =>
+        LogLocalIpcDispatch.DispatchAsync(
+            connection,
+            frame,
+            _hub,
+            _subscribersGate,
+            _subscribers,
+            cancellationToken);
 
     private void OnLine(RemoteLogLine line)
     {

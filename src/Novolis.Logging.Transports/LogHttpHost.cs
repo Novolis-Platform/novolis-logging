@@ -76,129 +76,20 @@ public sealed class LogHttpHost : IAsyncDisposable
         }
     }
 
-    private async Task HandleAsync(HttpListenerContext context, CancellationToken cancellationToken)
-    {
-        var path = context.Request.Url?.AbsolutePath.TrimEnd('/') ?? "";
-        try
-        {
-            WriteCors(context.Response);
-
-            if (context.Request.HttpMethod == "OPTIONS")
-            {
-                context.Response.StatusCode = 204;
-                context.Response.Close();
-                return;
-            }
-
-            if (path.Equals("/log/ingest", StringComparison.OrdinalIgnoreCase)
-                && context.Request.HttpMethod == "POST")
-            {
-                await HandleIngestAsync(context, cancellationToken).ConfigureAwait(false);
-                return;
-            }
-
-            if (path.Equals("/log/tail", StringComparison.OrdinalIgnoreCase)
-                && context.Request.HttpMethod == "GET")
-            {
-                await HandleTailAsync(context).ConfigureAwait(false);
-                return;
-            }
-
-            if (path.Equals("/log/events", StringComparison.OrdinalIgnoreCase)
-                && context.Request.HttpMethod == "GET")
-            {
-                await HandleSseAsync(context, cancellationToken).ConfigureAwait(false);
-                return;
-            }
-
-            context.Response.StatusCode = 404;
-            context.Response.Close();
-        }
-        catch (OperationCanceledException)
-        {
-        }
-        catch
-        {
-            try
-            {
-                context.Response.StatusCode = 500;
-                context.Response.Close();
-            }
-            catch
-            {
-                // ignore
-            }
-        }
-    }
-
-    private async Task HandleIngestAsync(HttpListenerContext context, CancellationToken cancellationToken)
-    {
-        using var reader = new StreamReader(context.Request.InputStream, Encoding.UTF8);
-        var body = await reader.ReadToEndAsync(cancellationToken).ConfigureAwait(false);
-        var accepted = 0;
-        foreach (var raw in body.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-        {
-            var line = RemoteLogJson.TryDeserializeLine(raw);
-            if (line is null)
-                continue;
-            _hub.Append(line);
-            accepted++;
-        }
-
-        var bytes = Encoding.UTF8.GetBytes($"{{\"ok\":true,\"accepted\":{accepted}}}\n");
-        context.Response.StatusCode = 200;
-        context.Response.ContentType = "application/json";
-        await context.Response.OutputStream.WriteAsync(bytes, cancellationToken).ConfigureAwait(false);
-        context.Response.Close();
-    }
-
-    private async Task HandleTailAsync(HttpListenerContext context)
-    {
-        var count = 50;
-        var q = context.Request.QueryString["count"];
-        if (!string.IsNullOrEmpty(q) && int.TryParse(q, out var parsed))
-            count = parsed;
-
-        var sb = new StringBuilder();
-        foreach (var line in _hub.Tail(count))
-            sb.Append(Encoding.UTF8.GetString(RemoteLogJson.SerializeLine(line)));
-
-        var bytes = Encoding.UTF8.GetBytes(sb.ToString());
-        context.Response.StatusCode = 200;
-        context.Response.ContentType = "application/x-ndjson";
-        await context.Response.OutputStream.WriteAsync(bytes).ConfigureAwait(false);
-        context.Response.Close();
-    }
-
-    private async Task HandleSseAsync(HttpListenerContext context, CancellationToken cancellationToken)
-    {
-        context.Response.StatusCode = 200;
-        context.Response.ContentType = "text/event-stream";
-        context.Response.Headers["Cache-Control"] = "no-cache";
-        context.Response.SendChunked = true;
-
-        lock (_sseGate)
-            _sseClients.Add(context.Response);
-
-        try
-        {
-            foreach (var line in _hub.Tail())
-                await WriteSseAsync(context.Response, line, cancellationToken).ConfigureAwait(false);
-
-            while (!cancellationToken.IsCancellationRequested)
-                await Task.Delay(15_000, cancellationToken).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException)
-        {
-        }
-        finally
-        {
-            lock (_sseGate)
-                _sseClients.Remove(context.Response);
-            try { context.Response.Close(); }
-            catch { /* ignore */ }
-        }
-    }
+    private Task HandleAsync(HttpListenerContext context, CancellationToken cancellationToken) =>
+        LogHttpHostHandlers.DispatchAsync(
+            context,
+            _hub,
+            cancellationToken,
+            (ctx, token) => LogHttpHostHandlers.IngestAsync(ctx, _hub, token),
+            ctx => LogHttpHostHandlers.TailAsync(ctx, _hub),
+            (ctx, token) => LogHttpHostSseSession.RunAsync(
+                ctx,
+                _hub,
+                _sseGate,
+                _sseClients,
+                WriteSseAsync,
+                token));
 
     private void OnLine(RemoteLogLine line)
     {
@@ -231,13 +122,6 @@ public sealed class LogHttpHost : IAsyncDisposable
         var payload = Encoding.UTF8.GetBytes($"event: log\ndata: {json}\n\n");
         await response.OutputStream.WriteAsync(payload, cancellationToken).ConfigureAwait(false);
         await response.OutputStream.FlushAsync(cancellationToken).ConfigureAwait(false);
-    }
-
-    private static void WriteCors(HttpListenerResponse response)
-    {
-        response.Headers["Access-Control-Allow-Origin"] = "*";
-        response.Headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS";
-        response.Headers["Access-Control-Allow-Headers"] = "Content-Type";
     }
 
     public async ValueTask DisposeAsync()

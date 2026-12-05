@@ -18,20 +18,41 @@ public static class LoggingScopeStack
 
     internal static IDisposable Push<TState>(TState state) where TState : notnull
     {
-        if (state is not IEnumerable<KeyValuePair<string, object>> kvps)
+        if (!TryCreateLayer(state, out var layer))
             return NullDisposable.Instance;
 
-        var layer = new Dictionary<string, string>(StringComparer.Ordinal);
+        var stack = GetOrCreateStack();
+        stack.Push(MergeOntoParent(stack, layer));
+        return new PopScope(stack);
+    }
+
+    private static bool TryCreateLayer<TState>(TState state, out Dictionary<string, string> layer)
+        where TState : notnull
+    {
+        layer = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (state is not IEnumerable<KeyValuePair<string, object>> kvps)
+            return false;
+
         foreach (var kv in kvps)
             layer[kv.Key] = kv.Value?.ToString() ?? "";
+        return true;
+    }
 
+    private static Stack<Dictionary<string, string>> GetOrCreateStack()
+    {
         var stack = Scopes.Value;
-        if (stack == null)
-        {
-            stack = new Stack<Dictionary<string, string>>();
-            Scopes.Value = stack;
-        }
+        if (stack != null)
+            return stack;
 
+        stack = new Stack<Dictionary<string, string>>();
+        Scopes.Value = stack;
+        return stack;
+    }
+
+    private static Dictionary<string, string> MergeOntoParent(
+        Stack<Dictionary<string, string>> stack,
+        Dictionary<string, string> layer)
+    {
         var merged = new Dictionary<string, string>(StringComparer.Ordinal);
         if (stack.Count > 0)
         {
@@ -41,9 +62,7 @@ public static class LoggingScopeStack
 
         foreach (var kv in layer)
             merged[kv.Key] = kv.Value;
-
-        stack.Push(merged);
-        return new PopScope(stack);
+        return merged;
     }
 
     private sealed class PopScope(Stack<Dictionary<string, string>> stack) : IDisposable
