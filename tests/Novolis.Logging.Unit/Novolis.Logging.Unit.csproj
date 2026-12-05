@@ -8,7 +8,6 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
     <PackageReference Include="Microsoft.Extensions.Logging" />
-    <LibraryReference Include="Novolis.Agent.Core" />
     <PackageReference Include="TUnit" />
   </ItemGroup>
   <ItemGroup>
@@ -19,6 +18,5 @@
     <ProjectReference Include="..\..\src\Novolis.Logging.Telemetry\Novolis.Logging.Telemetry.csproj" />
     <ProjectReference Include="..\..\src\Novolis.Logging.Transports\Novolis.Logging.Transports.csproj" />
     <ProjectReference Include="..\..\src\Novolis.Logging.Faster\Novolis.Logging.Faster.csproj" />
-    <ProjectReference Include="..\..\src\Novolis.Logging.Agent\Novolis.Logging.Agent.csproj" />
   </ItemGroup>
 </Project>

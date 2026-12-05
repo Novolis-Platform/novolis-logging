@@ -6,7 +6,6 @@
 
 | Package | Install | Package README |
 |---------|---------|----------------|
-| `Novolis.Logging.Agent` | `dotnet add package Novolis.Logging.Agent` | [README](https://github.com/Novolis-Platform/novolis-logging/blob/main/src/Novolis.Logging.Agent/README.md) |
 | `Novolis.Logging.Contracts` | `dotnet add package Novolis.Logging.Contracts` | [README](https://github.com/Novolis-Platform/novolis-logging/blob/main/src/Novolis.Logging.Contracts/README.md) |
 | `Novolis.Logging.Core` | `dotnet add package Novolis.Logging.Core` | [README](https://github.com/Novolis-Platform/novolis-logging/blob/main/src/Novolis.Logging.Core/README.md) |
 | `Novolis.Logging.Diagnostics` | `dotnet add package Novolis.Logging.Diagnostics` | [README](https://github.com/Novolis-Platform/novolis-logging/blob/main/src/Novolis.Logging.Diagnostics/README.md) |
@@ -65,9 +64,8 @@ Logging helpers shared across Novolis libraries and apps.
 | [`Novolis.Logging.Diagnostics`](src/Novolis.Logging.Diagnostics) | Bounded app-private diagnostic journal / `ILogger` provider |
 | [`Novolis.Logging.Transports`](src/Novolis.Logging.Transports) | HTTP ingest + SSE + LocalIpc (`Novolis.Transports.LocalIpc`) |
 | [`Novolis.Logging.Faster`](src/Novolis.Logging.Faster) | Durable disk sink via Microsoft FASTER `FasterLog` |
-| [`Novolis.Logging.Agent`](src/Novolis.Logging.Agent) | Agent Surface (`logging`) for agent consumers |
 
-Agents attach via `LoggingSurface.Attach(hub)` and read logs with `agent.snapshot` / `agent.subscribe` (SSE `/agent/events`). Bulk ingest remains on `/log/ingest`.
+`Novolis.Logging.Agent` is published from `novolis-agent`. Agents attach via `LoggingSurface.Attach(hub)` and read logs with `agent.snapshot` / `agent.subscribe` (SSE `/agent/events`). Bulk ingest remains on `/log/ingest`.
 
 ## Get started
 

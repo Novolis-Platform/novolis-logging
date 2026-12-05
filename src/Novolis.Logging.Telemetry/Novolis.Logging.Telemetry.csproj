@@ -7,7 +7,7 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
   <ItemGroup>
-    <LibraryReference Include="Novolis.Logging.Contracts" />
+    <ProjectReference Include="..\Novolis.Logging.Contracts\Novolis.Logging.Contracts.csproj" />
     <LibraryReference Include="Novolis.Storage.Ndjson" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
     <PackageReference Include="Microsoft.Extensions.Logging" />
