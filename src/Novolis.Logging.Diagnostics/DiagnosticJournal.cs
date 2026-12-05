@@ -141,37 +141,44 @@ public sealed class DiagnosticJournal : IDiagnosticJournal, INdjsonLogSink, IDis
     /// <inheritdoc />
     public string ReadRecentSummary(int maxLines = 12)
     {
-        if (maxLines < 1)
-            maxLines = 1;
+        var limit = Math.Max(1, maxLines);
+        var included = CollectRecentFormattedLines();
+        if (included.Count == 0)
+            return string.Empty;
+        if (included.Count > limit)
+            included = included.GetRange(included.Count - limit, limit);
+        return string.Join(Environment.NewLine, included);
+    }
 
+    private List<string> CollectRecentFormattedLines()
+    {
         var included = new List<string>();
         lock (_gate)
         {
             foreach (var path in GetRecentFiles().Reverse())
-            {
-                string[] raw;
-                try
-                {
-                    raw = File.ReadAllLines(path);
-                }
-                catch
-                {
-                    continue;
-                }
-
-                foreach (var rawLine in raw)
-                {
-                    if (TryFormatLine(rawLine, out var formatted))
-                        included.Add(formatted);
-                }
-            }
+                AppendFormattedLinesFromFile(path, included);
         }
 
-        if (included.Count == 0)
-            return string.Empty;
-        if (included.Count > maxLines)
-            included = included.GetRange(included.Count - maxLines, maxLines);
-        return string.Join(Environment.NewLine, included);
+        return included;
+    }
+
+    private static void AppendFormattedLinesFromFile(string path, List<string> included)
+    {
+        string[] raw;
+        try
+        {
+            raw = File.ReadAllLines(path);
+        }
+        catch
+        {
+            return;
+        }
+
+        foreach (var rawLine in raw)
+        {
+            if (TryFormatLine(rawLine, out var formatted))
+                included.Add(formatted);
+        }
     }
 
     private static bool TryFormatLine(string rawLine, out string formatted)
@@ -183,26 +190,37 @@ public sealed class DiagnosticJournal : IDiagnosticJournal, INdjsonLogSink, IDis
         try
         {
             using var document = JsonDocument.Parse(rawLine);
-            var root = document.RootElement;
-            var level = ReadLevel(root);
-            var category = ReadString(root, "category") ?? ReadString(root, "C") ?? string.Empty;
-            if (!IncludeInSummary(category, level))
-                return false;
-
-            var message = ReadString(root, "message") ?? ReadString(root, "M") ?? string.Empty;
-            var when = ReadTime(root);
-            var exception = ReadString(root, "exception") ?? ReadString(root, "X");
-            exception = FirstLine(exception);
-            var state = FormatState(root);
-            formatted = string.IsNullOrWhiteSpace(exception)
-                ? $"{when}  {LevelName(level)}  {message}{state}"
-                : $"{when}  {LevelName(level)}  {message}{state} {exception}";
-            return !string.IsNullOrWhiteSpace(message);
+            return TryFormatJsonLine(document.RootElement, out formatted);
         }
         catch (JsonException)
         {
             return false;
         }
+    }
+
+    private static bool TryFormatJsonLine(JsonElement root, out string formatted)
+    {
+        formatted = string.Empty;
+        var level = ReadLevel(root);
+        var category = ReadString(root, "category") ?? ReadString(root, "C") ?? string.Empty;
+        if (!IncludeInSummary(category, level))
+            return false;
+
+        var message = ReadString(root, "message") ?? ReadString(root, "M") ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(message))
+            return false;
+
+        formatted = BuildSummaryLine(root, level, message);
+        return true;
+    }
+
+    private static string BuildSummaryLine(JsonElement root, int level, string message)
+    {
+        var when = ReadTime(root);
+        var exception = FirstLine(ReadString(root, "exception") ?? ReadString(root, "X"));
+        var state = FormatState(root);
+        var head = $"{when}  {LevelName(level)}  {message}{state}";
+        return string.IsNullOrWhiteSpace(exception) ? head : $"{head} {exception}";
     }
 
     private static int ReadLevel(JsonElement root)
